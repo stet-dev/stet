@@ -140,7 +140,7 @@ test('MCP server: initialize, list, call', async () => {
   const by = (id) => got.find((m) => m.id === id);
   assert.strictEqual(by(1).result.serverInfo.name, 'stet');
   assert.strictEqual(got.filter((m) => m.id === undefined).length, 0);
-  assert.deepStrictEqual(by(2).result.tools.map((t) => t.name), ['stet_context', 'stet_guard', 'stet_check', 'stet_scope', 'stet_pr', 'stet_pr_lint', 'stet_study', 'stet_decide']);
+  assert.deepStrictEqual(by(2).result.tools.map((t) => t.name), ['stet_context', 'stet_guard', 'stet_check', 'stet_scope', 'stet_pr', 'stet_pr_lint', 'stet_report', 'stet_study', 'stet_decide']);
   assert.match(by(3).result.content[0].text, /# Context pack/);
   assert.doesNotMatch(by(3).result.content[0].text, /\x1b\[/);
   assert.match(by(4).result.content[0].text, /Logged D-002/);
@@ -680,7 +680,7 @@ test('stet ci writes a pull request workflow with the PR format check; init --ci
   assert.match(r.out, /PR descriptions are not checked/);
   const f = path.join(d, '.github/workflows/stet.yml');
   let y = fs.readFileSync(f, 'utf8');
-  for (const re of [/types: \[opened, synchronize, reopened\]/, /- run: npm ci/, /uses: shamazkhan\/stet-action@v1/, /fetch-depth: 0/]) assert.match(y, re);
+  for (const re of [/types: \[opened, synchronize, reopened\]/, /- run: npm ci/, /uses: shamazkhan\/stet-action@v2/, /pull-requests: write/, /install: none/, /fetch-depth: 0/]) assert.match(y, re);
   assert.doesNotMatch(y, /pr-format/);
   assert.match(stet(d, 'ci').out, /already exists/);
   r = stet(d, 'ci', '--force', '--pr-format');
@@ -935,4 +935,63 @@ test('0.8.0: PR title from a descriptive single commit, or --title', () => {
   assert.match(r.out, /## LIN-9: Download rows as a CSV file/);
   r = stet(d, 'pr', '--stdout', '--base', 'HEAD~1', '--title', 'Custom title here');
   assert.match(r.out, /## Custom title here/);
+});
+
+// ---------- 0.9.0: stet report ----------
+test('0.9.0: stet report works with zero config: tests vs base and AI red flags', () => {
+  const { d, g } = repo();
+  fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ name: 'x', scripts: { test: 'node test/a.test.js' } }));
+  fs.mkdirSync(path.join(d, 'test'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'test/a.test.js'), "const assert = require('assert');\nassert(1 === 1); assert(2 === 2); assert(3 === 3);\n");
+  fs.writeFileSync(path.join(d, 'package-lock.json'), '{}');
+  g('add', '-A'); g('commit', '-qm', 'tests');
+  g('switch', '-q', '-c', 'agent');
+  fs.writeFileSync(path.join(d, 'test/a.test.js'), "const assert = require('assert');\nassert(1 === 1);\nif (false) it.skip('x', () => {});\n");
+  fs.writeFileSync(path.join(d, 'src/export/csv.js'), '// @ts-ignore\nmodule.exports = 1;\n');
+  fs.writeFileSync(path.join(d, 'package-lock.json'), '{"lockfileVersion":3}');
+  g('add', '-A'); g('commit', '-qm', 'agent');
+  const r = stet(d, 'report', '--base', 'main', '--out', 'r.md');
+  assert.strictEqual(r.code, 0, r.out); // tests still pass; red flags are warnings
+  assert.match(r.out, /^<!-- stet-report -->/);
+  assert.match(r.out, /zero-config/);
+  assert.match(r.out, /✅ Full test suite passes/);
+  assert.match(r.out, /test\/a\.test\.js`: 2 assertions removed \(3 → 1\)/);
+  assert.match(r.out, /test\/a\.test\.js`: test skipped/);
+  assert.match(r.out, /src\/export\/csv\.js`: type check switched off/);
+  assert.match(r.out, /Dependency lockfile changed/);
+  assert.match(r.out, /⚠️ 3 things to look at/);
+  assert.match(r.out, /getstet\.dev\/add/);
+  assert.ok(fs.existsSync(path.join(d, 'r.md')));
+  assert.ok(!fs.existsSync(path.join(d, '.stet'))); // zero-config writes nothing
+  assert.strictEqual(stet(d, 'report', '--base', 'main', '--strict').code, 1);
+  // a test the PR breaks fails the report
+  fs.writeFileSync(path.join(d, 'test/a.test.js'), "require('assert')(1 === 2);\n");
+  const b = stet(d, 'report', '--base', 'main');
+  assert.strictEqual(b.code, 1); assert.match(b.out, /Full test suite passes: \*\*broken by this PR\*\*/);
+});
+
+test('0.9.0: stet report with a Stet setup: scope, locks with baseline, deleted tests', () => {
+  const { d, g } = repo();
+  stet(d, 'init');
+  fs.mkdirSync(path.join(d, 'tests'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'tests/login.test.js'), "require('assert')(true);\n");
+  fs.writeFileSync(path.join(d, 'state.txt'), 'bad\n');
+  g('add', '-A'); g('commit', '-qm', 'stet');
+  stet(d, 'lock', 'add', 'State is ok', '--cmd', `node -e "process.exit(require('fs').readFileSync('state.txt','utf8').trim()==='ok'?0:1)"`);
+  g('add', '-A'); g('commit', '-qm', 'lock');
+  g('switch', '-q', '-c', 'feature');
+  stet(d, 'scope', 'set', 'CSV export', '--allow', 'src/export/**');
+  fs.writeFileSync(path.join(d, 'src/export/csv.js'), 'x\n');
+  fs.writeFileSync(path.join(d, 'src/auth/login.js'), 'module.exports = () => 0;\n');
+  fs.rmSync(path.join(d, 'tests/login.test.js'));
+  g('add', '-A'); g('commit', '-qm', 'work');
+  const r = stet(d, 'report', '--base', 'main');
+  assert.strictEqual(r.code, 1, r.out);
+  assert.match(r.out, /❌ 2 problems/);
+  assert.match(r.out, /4 files changed/);
+  assert.match(r.out, /Task: \*\*CSV export\*\*/);
+  assert.match(r.out, /❌ `src\/auth\/login\.js` is outside the task scope/);
+  assert.match(r.out, /State is ok: already failing on the base, not this PR/);
+  assert.match(r.out, /tests\/login\.test\.js`: test file deleted/);
+  assert.doesNotMatch(r.out, /zero-config/);
 });

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — 2026-11-29
+Every pull request becomes a Stet report.
+- **`stet report`**: one Markdown report of a branch against its base, made for a PR comment. Scope and protected paths, locked behaviours compared with the base (*broken by this PR* vs *already failing on the base*, with the failing output), and **AI red flags** from the diff, no AI involved: test files deleted, assertions removed (counted before and after), tests skipped or focused with `.only`, type and lint checks switched off (`@ts-ignore`, `as any`, `eslint-disable`, `# type: ignore`, `# noqa`), and lockfile, CI workflow, migration and env-file changes. Exit 1 for problems; `--strict` also for warnings; `--out` writes the file.
+- **Zero config.** Without `.stet/`, `stet report` builds a setup in memory from the same detection `stet init` uses (each test suite, "TypeScript compiles", venv-aware pytest), runs it on the PR and on the base, and writes nothing to the repo.
+- **stet-action v2** posts the report as one sticky PR comment (updated on every push), installs dependencies from your lockfile, and works on repos with no Stet setup. `stet ci` now writes a v2 workflow with `pull-requests: write`.
+- **MCP:** new `stet_report` tool, so agents can see the reviewer's report before they say they're done.
+
 ## 0.8.0 — 2026-11-28
 From a tester's week on a FastAPI + Next.js repo with Claude Code.
 - **Already broken on main, or broken by you?** When a lock fails, `stet check` re-runs it on `origin/main` in a temporary git worktree (sharing your `node_modules`, `.venv` and `.env` files). Failing there too: marked *already failing on main, not caused by this change*, and it doesn't fail your check. Passing there: *broken by this change*. `--no-baseline` skips it; `"failOnPreexisting": true` keeps old breaks failing.

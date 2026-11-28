@@ -150,7 +150,8 @@ $ stet check
 | `stet pr lint <file\|->` | Fail a PR description that doesn't follow the format: missing sections, unwritten "What and why", hand-edited facts. Use it in CI. |
 | `stet pr template` | Write `.stet/pr-template.md` to set your own PR sections. |
 | `stet agent [--uninstall]` | Claude Code hook in `.claude/settings.json`: before Claude opens or edits a PR (`gh pr create`, `gh pr edit --body`, GitHub MCP tools), Stet lints the description and blocks one that doesn't follow the format, telling Claude to use `stet pr --create`. `stet init --agent` does it during setup. |
-| `stet ci [--pr-format] [--force]` | Write `.github/workflows/stet.yml` so guard and check run on every pull request. `--pr-format` also requires the `stet pr` description format (off by default). `stet init --ci` does it during setup. CI reads your scope and locks from the committed `.stet/`, so commit it; Stet warns if `.gitignore` hides it. |
+| `stet report [--base main] [--auto] [--out report.md] [--strict]` | The pull request report: scope, locked behaviours compared with the base (broken by this PR, or already failing there), and **AI red flags** found in the diff without AI: tests deleted, assertions removed, tests skipped or `.only`, type and lint checks switched off (`@ts-ignore`, `as any`, `eslint-disable`, `# type: ignore`), plus lockfile, CI, migration and env changes. Works with **zero config**: without `.stet/` it detects your test and type-check commands and writes nothing. Exits 1 for problems only (`--strict`: warnings too). The GitHub Action posts it as one comment on the PR. |
+| `stet ci [--pr-format] [--force]` | Write `.github/workflows/stet.yml` so guard and check run on every pull request and the report is posted as a PR comment. `--pr-format` also requires the `stet pr` description format (off by default). `stet init --ci` does it during setup. CI reads your scope and locks from the committed `.stet/`, so commit it; Stet warns if `.gitignore` hides it. |
 | `stet study "<topic>" [--out file] [--max 12]` | Map a flow: key and supporting files, routes, Mermaid diagram, tests, protection gaps. Writes `docs/flows/<topic>.md`. |
 | `stet study` | List studied flows and which are out of date. |
 | `stet context --flow <topic>` | Context pack with the flow doc and all its files. |
@@ -223,7 +224,7 @@ Tickets are cached in `.stet/.cache/` (gitignored). Only the ticket ID is sent t
 
 **ChatGPT, Claude.ai, Gemini (chat):** run `stet context --files "<what you're working on>"` and paste the result.
 
-MCP tools: `stet_context`, `stet_guard`, `stet_check`, `stet_scope` (read-only; only the human sets scope), `stet_pr`, `stet_pr_lint`, `stet_study` and `stet_decide`.
+MCP tools: `stet_context`, `stet_guard`, `stet_check`, `stet_scope` (read-only; only the human sets scope), `stet_pr`, `stet_pr_lint`, `stet_report`, `stet_study` and `stet_decide`.
 
 ## Configuration
 
