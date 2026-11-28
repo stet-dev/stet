@@ -1,6 +1,6 @@
 {
   "name": "stet-cli",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "mcpName": "io.github.shamazkhan/stet",
   "description": "Guardrails for AI coding agents: stop Claude Code, Cursor, Codex, Copilot and ChatGPT from breaking working code. Scope guard, locked behaviours, AGENTS.md sync and an MCP server. Free, local, open source.",
   "bin": {
@@ -57,10 +57,10 @@
   "author": "Shamaz Khan",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/shamazkhan/stet.git"
+    "url": "git+https://github.com/stet-dev/stet.git"
   },
   "homepage": "https://getstet.dev",
   "bugs": {
-    "url": "https://github.com/shamazkhan/stet/issues"
+    "url": "https://github.com/stet-dev/stet/issues"
   }
 }

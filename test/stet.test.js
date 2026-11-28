@@ -680,7 +680,7 @@ test('stet ci writes a pull request workflow with the PR format check; init --ci
   assert.match(r.out, /PR descriptions are not checked/);
   const f = path.join(d, '.github/workflows/stet.yml');
   let y = fs.readFileSync(f, 'utf8');
-  for (const re of [/types: \[opened, synchronize, reopened\]/, /- run: npm ci/, /uses: shamazkhan\/stet-action@v2/, /pull-requests: write/, /install: none/, /fetch-depth: 0/]) assert.match(y, re);
+  for (const re of [/types: \[opened, synchronize, reopened\]/, /- run: npm ci/, /uses: stet-dev\/stet-action@v2/, /pull-requests: write/, /install: none/, /fetch-depth: 0/]) assert.match(y, re);
   assert.doesNotMatch(y, /pr-format/);
   assert.match(stet(d, 'ci').out, /already exists/);
   r = stet(d, 'ci', '--force', '--pr-format');

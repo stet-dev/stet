@@ -5,15 +5,15 @@
   "description": "Guardrails for AI coding agents: scope guard and locked behaviours for Claude Code, Cursor, Codex",
   "websiteUrl": "https://getstet.dev",
   "repository": {
-    "url": "https://github.com/shamazkhan/stet",
+    "url": "https://github.com/stet-dev/stet",
     "source": "github"
   },
-  "version": "0.9.0",
+  "version": "0.9.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "stet-cli",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "transport": {
         "type": "stdio"
       },

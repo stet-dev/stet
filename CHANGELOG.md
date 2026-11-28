@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.1 — 2026-11-29
+- Stet moved to its own GitHub organisation: [github.com/stet-dev](https://github.com/stet-dev). The Action is now `stet-dev/stet-action@v2`, and `stet ci` writes that. Old `shamazkhan/...` links and workflows keep working through GitHub's redirects.
+
 ## 0.9.0 — 2026-11-29
 Every pull request becomes a Stet report.
 - **`stet report`**: one Markdown report of a branch against its base, made for a PR comment. Scope and protected paths, locked behaviours compared with the base (*broken by this PR* vs *already failing on the base*, with the failing output), and **AI red flags** from the diff, no AI involved: test files deleted, assertions removed (counted before and after), tests skipped or focused with `.only`, type and lint checks switched off (`@ts-ignore`, `as any`, `eslint-disable`, `# type: ignore`, `# noqa`), and lockfile, CI workflow, migration and env-file changes. Exit 1 for problems; `--strict` also for warnings; `--out` writes the file.

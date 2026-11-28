@@ -261,10 +261,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: npm ci
-      - uses: shamazkhan/stet-action@v1
+      - uses: stet-dev/stet-action@v1
 ```
 
-Inputs, monorepo use and warn-only mode: [shamazkhan/stet-action](https://github.com/shamazkhan/stet-action). Any other CI: `npx -y stet-cli guard --base origin/main` and `npx -y stet-cli check`.
+Inputs, monorepo use and warn-only mode: [stet-dev/stet-action](https://github.com/stet-dev/stet-action). Any other CI: `npx -y stet-cli guard --base origin/main` and `npx -y stet-cli check`.
 
 ## Badge
 
