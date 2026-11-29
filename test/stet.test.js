@@ -516,7 +516,7 @@ test('pr leaves carried earlier work out of the change list', () => {
 test('stet badge prints markdown; --add inserts once into the README', () => {
   const { d } = repo();
   stet(d, 'init');
-  assert.match(stet(d, 'badge').out, /\[!\[guarded by stet\]\(https:\/\/img\.shields\.io\/badge\/guarded%20by-stet-FFF01F\?labelColor=0E1116\)\]\(https:\/\/getstet\.dev\)/);
+  assert.match(stet(d, 'badge').out, /\[!\[guarded by stet\]\(https:\/\/img\.shields\.io\/badge\/guarded%20by-stet-FFF01F\?labelColor=0E1116\)\]\(https:\/\/getstet\.dev\/add\)/);
   assert.strictEqual(stet(d, 'badge', '--add').code, 1); // no README yet
   fs.writeFileSync(path.join(d, 'README.md'), '# Demo\n\n[![ci](https://x/ci.svg)](https://x)\n\nHello\n');
   let r = stet(d, 'badge', '--add');
@@ -994,4 +994,48 @@ test('0.9.0: stet report with a Stet setup: scope, locks with baseline, deleted 
   assert.match(r.out, /State is ok: already failing on the base, not this PR/);
   assert.match(r.out, /tests\/login\.test\.js`: test file deleted/);
   assert.doesNotMatch(r.out, /zero-config/);
+});
+
+// ---------- 0.10.0: annotations on the exact line, summary for the status check ----------
+test('0.10.0: red flags carry line numbers; --annotate prints GitHub annotations; --summary-json', () => {
+  const { d, g } = repo();
+  fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ name: 'x', scripts: { test: 'node test/a.test.js' } }));
+  fs.mkdirSync(path.join(d, 'test'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'test/a.test.js'), "const assert = require('assert');\n// one\n// two\nassert(1 === 1);\nassert(2 === 2);\n");
+  g('add', '-A'); g('commit', '-qm', 'tests');
+  g('switch', '-q', '-c', 'agent');
+  fs.writeFileSync(path.join(d, 'test/a.test.js'), "const assert = require('assert');\n// one\n// two\nassert(1 === 1);\nif (false) it.skip('x', () => {});\n");
+  fs.writeFileSync(path.join(d, 'src/export/csv.js'), 'const a = 1;\nconst b = 2;\n// @ts-ignore\nmodule.exports = a + b;\n');
+  fs.writeFileSync(path.join(d, '.env'), 'X=1\n');
+  g('add', '-A'); g('commit', '-qm', 'agent');
+  const data = core.report(new core.Repo(d), { base: 'main', noFetch: true }).data;
+  const by = (k) => data.flags.find((f) => f.kind === k);
+  assert.strictEqual(by('assertions').line, 5);
+  assert.strictEqual(by('skip').line, 5);
+  assert.strictEqual(by('escape').line, 3);
+  assert.strictEqual(by('sensitive').line, undefined);
+  assert.deepStrictEqual(data.summary, { conclusion: 'warnings', title: '0 broken by this PR · 3 red flags', breaks: 0, redFlags: 3, outsideScope: 0, base: data.base, zero: true });
+  const r = stet(d, 'report', '--base', 'main', '--annotate', '--summary-json', 's.json');
+  assert.strictEqual(r.code, 0, r.out);
+  assert.match(r.out, /^::warning file=src\/export\/csv\.js,line=3,title=Stet red flag::type check switched off$/m);
+  assert.match(r.out, /^::warning file=test\/a\.test\.js,line=5,title=Stet red flag::1 assertion removed \(2 → 1\)$/m);
+  assert.match(r.out, /^::notice file=\.env,title=Stet%3A sensitive file::Environment or secrets file changed$/m);
+  const s = JSON.parse(fs.readFileSync(path.join(d, 's.json'), 'utf8'));
+  assert.strictEqual(s.conclusion, 'warnings'); assert.strictEqual(s.annotations.length, 4);
+  // without --annotate, no workflow commands
+  assert.doesNotMatch(stet(d, 'report', '--base', 'main').out, /^::warning/m);
+  // a break shows as an error annotation and in the summary
+  fs.writeFileSync(path.join(d, 'test/a.test.js'), "require('assert')(1 === 2);\n");
+  const b = stet(d, 'report', '--base', 'main', '--annotate', '--summary-json', 's.json');
+  assert.strictEqual(b.code, 1);
+  assert.match(b.out, /^::error title=Stet%3A broken by this PR::"Full test suite passes" worked on main @ [0-9a-f]{7} and fails on this PR$/m);
+  assert.match(JSON.parse(fs.readFileSync(path.join(d, 's.json'), 'utf8')).title, /^1 broken by this PR/);
+});
+
+test('0.10.0: ghAnnotations escapes workflow-command data; workflow asks for checks: write', () => {
+  assert.strictEqual(core.ghAnnotations([{ level: 'warning', file: 'a,b:c.js', line: 2, title: 'T', message: '50% done\nnext' }]), '::warning file=a%2Cb%3Ac.js,line=2,title=T::50%25 done%0Anext');
+  const { d } = repo();
+  stet(d, 'init');
+  stet(d, 'ci');
+  assert.match(fs.readFileSync(path.join(d, '.github/workflows/stet.yml'), 'utf8'), /checks: write/);
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 — 2026-11-29
+Stet shows up where reviewers already look.
+- **Red flags on the exact line.** Each red flag now has its line number, and `stet report --annotate` prints them as GitHub annotations, so "assertion removed", "test skipped" or "type check switched off" appear on that line in the PR's *Files changed* tab. Breaks and out-of-scope files show as errors, sensitive files as notices.
+- **A "Stet" check on every PR.** `stet report --summary-json <file>` writes a one-line result (for example *0 broken by this PR · 2 red flags*). stet-action v2 uses it to add a **Stet** check to the PR's checks list. `stet ci` now asks for `checks: write`; without it the comment still works.
+- **Badge links to the 2-click install.** The "guarded by stet" badge now opens [getstet.dev/add](https://getstet.dev/add), and `stet ci` suggests `stet badge --add`.
+
 ## 0.9.1 — 2026-11-29
 - Stet moved to its own GitHub organisation: [github.com/stet-dev](https://github.com/stet-dev). The Action is now `stet-dev/stet-action@v2`, and `stet ci` writes that. Old `shamazkhan/...` links and workflows keep working through GitHub's redirects.
 

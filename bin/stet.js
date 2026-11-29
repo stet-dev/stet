@@ -26,8 +26,9 @@ const HELP = `${c.bold('stet')} ${c.dim(core.VERSION)} — keep AI coding agents
 ${c.bold('Setup')}
   stet init [--name X] [--mcp] [--badge] [--ci] [--agent]   Create .stet/, AGENTS.md and CLAUDE.md (detects your stack)
   stet agent [--uninstall]            Claude Code hook: block PRs that don't follow this repo's PR format
-  stet report [--base main] [--auto] [--out f.md] [--strict]
+  stet report [--base main] [--auto] [--out f.md] [--strict] [--annotate] [--summary-json f.json]
                                       Pull request report (Markdown): scope, locks vs the base, AI red flags.
+                                      --annotate prints GitHub annotations (red flags on the exact line).
                                       Works without .stet/ (zero-config). The GitHub Action posts it on the PR
   stet ci [--pr-format] [--force]     Write .github/workflows/stet.yml: guard and check on every PR (--pr-format also checks PR text)
   stet badge [--add]                  README badge: "guarded by stet" (--add inserts it)
@@ -121,6 +122,8 @@ async function main() {
     case 'report': {
       res = core.report(r, { base: fl.base, auto: fl.auto, strict: fl.strict, noFetch: fl['no-fetch'] });
       if (fl.out && typeof fl.out === 'string') { fs.writeFileSync(path.resolve(fl.out), res.data.markdown + '\n'); }
+      if (fl['summary-json'] && typeof fl['summary-json'] === 'string') fs.writeFileSync(path.resolve(fl['summary-json']), JSON.stringify({ ...res.data.summary, annotations: res.data.annotations }, null, 2) + '\n');
+      if (fl.annotate) { const a = core.ghAnnotations(res.data.annotations); if (a) res.text = res.text + '\n' + a; }
       break;
     }
     case 'ci': res = core.ciWorkflow(r, { force: fl.force, prFormat: !!fl['pr-format'] && !fl['no-pr-format'] }); break;

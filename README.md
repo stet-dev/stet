@@ -1,6 +1,6 @@
 # Stet: guardrails for AI coding agents
 
-[![npm](https://img.shields.io/npm/v/stet-cli)](https://www.npmjs.com/package/stet-cli) [![licence: MIT](https://img.shields.io/badge/licence-MIT-black)](LICENSE) [![node](https://img.shields.io/badge/node-%3E%3D18-black)](https://nodejs.org) [![guarded by stet](https://img.shields.io/badge/guarded%20by-stet-FFF01F?labelColor=0E1116)](https://getstet.dev)
+[![npm](https://img.shields.io/npm/v/stet-cli)](https://www.npmjs.com/package/stet-cli) [![licence: MIT](https://img.shields.io/badge/licence-MIT-black)](LICENSE) [![node](https://img.shields.io/badge/node-%3E%3D18-black)](https://nodejs.org) [![guarded by stet](https://img.shields.io/badge/guarded%20by-stet-FFF01F?labelColor=0E1116)](https://getstet.dev/add)
 
 **Stop AI coding agents from breaking what already works.**  ·  Website and docs: [getstet.dev](https://getstet.dev)  ·  [Guides](https://getstet.dev/guides/index.html)
 
@@ -150,7 +150,7 @@ $ stet check
 | `stet pr lint <file\|->` | Fail a PR description that doesn't follow the format: missing sections, unwritten "What and why", hand-edited facts. Use it in CI. |
 | `stet pr template` | Write `.stet/pr-template.md` to set your own PR sections. |
 | `stet agent [--uninstall]` | Claude Code hook in `.claude/settings.json`: before Claude opens or edits a PR (`gh pr create`, `gh pr edit --body`, GitHub MCP tools), Stet lints the description and blocks one that doesn't follow the format, telling Claude to use `stet pr --create`. `stet init --agent` does it during setup. |
-| `stet report [--base main] [--auto] [--out report.md] [--strict]` | The pull request report: scope, locked behaviours compared with the base (broken by this PR, or already failing there), and **AI red flags** found in the diff without AI: tests deleted, assertions removed, tests skipped or `.only`, type and lint checks switched off (`@ts-ignore`, `as any`, `eslint-disable`, `# type: ignore`), plus lockfile, CI, migration and env changes. Works with **zero config**: without `.stet/` it detects your test and type-check commands and writes nothing. Exits 1 for problems only (`--strict`: warnings too). The GitHub Action posts it as one comment on the PR. |
+| `stet report [--base main] [--auto] [--out report.md] [--strict] [--annotate] [--summary-json f.json]` | The pull request report: scope, locked behaviours compared with the base (broken by this PR, or already failing there), and **AI red flags** found in the diff without AI: tests deleted, assertions removed, tests skipped or `.only`, type and lint checks switched off (`@ts-ignore`, `as any`, `eslint-disable`, `# type: ignore`), plus lockfile, CI, migration and env changes. Works with **zero config**: without `.stet/` it detects your test and type-check commands and writes nothing. Exits 1 for problems only (`--strict`: warnings too). The GitHub Action posts it as one comment on the PR, puts each red flag on its exact line in *Files changed* (`--annotate`), and adds a **Stet** check with a one-line result (`--summary-json`). |
 | `stet ci [--pr-format] [--force]` | Write `.github/workflows/stet.yml` so guard and check run on every pull request and the report is posted as a PR comment. `--pr-format` also requires the `stet pr` description format (off by default). `stet init --ci` does it during setup. CI reads your scope and locks from the committed `.stet/`, so commit it; Stet warns if `.gitignore` hides it. |
 | `stet study "<topic>" [--out file] [--max 12]` | Map a flow: key and supporting files, routes, Mermaid diagram, tests, protection gaps. Writes `docs/flows/<topic>.md`. |
 | `stet study` | List studied flows and which are out of date. |
@@ -274,7 +274,7 @@ Show contributors that AI changes here are guarded:
 stet badge --add      # or copy the markdown from: stet badge
 ```
 
-[![guarded by stet](https://img.shields.io/badge/guarded%20by-stet-FFF01F?labelColor=0E1116)](https://getstet.dev)
+[![guarded by stet](https://img.shields.io/badge/guarded%20by-stet-FFF01F?labelColor=0E1116)](https://getstet.dev/add)
 
 ## FAQ
 
