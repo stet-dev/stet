@@ -212,6 +212,14 @@ Tickets are cached in `.stet/.cache/` (gitignored). Only the ticket ID is sent t
 
 ## Use with your AI tools
 
+**Plugin for Antigravity and Claude Code:** one install adds the Stet MCP server, a *check my changes with Stet* skill, a setup skill and a rule to check before saying done. See [stet-dev/stet-plugin](https://github.com/stet-dev/stet-plugin).
+
+```bash
+agy plugin install https://github.com/stet-dev/stet-plugin    # Antigravity
+/plugin marketplace add stet-dev/stet-plugin                  # Claude Code, then:
+/plugin install stet@stet-dev
+```
+
 **Claude Code:** run `stet init --mcp --agent`, or `claude mcp add stet -- npx -y stet-cli@latest mcp`. Claude Code reads `CLAUDE.md`, which imports `AGENTS.md`. `--agent` (or `stet agent`) adds a hook so Claude can't open a PR in its own format: it is blocked and told to run `stet pr --create`.
 
 **Cursor:** add this to `.cursor/mcp.json`:
