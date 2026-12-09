@@ -1039,3 +1039,57 @@ test('0.10.0: ghAnnotations escapes workflow-command data; workflow asks for che
   stet(d, 'ci');
   assert.match(fs.readFileSync(path.join(d, '.github/workflows/stet.yml'), 'utf8'), /checks: write/);
 });
+
+// ---------- 0.11.0: mocks of the module under test, changed expected values, suppressions, narrowed runs, 0 tests ----------
+test('0.11.0: new red flags for quietly weakened checks', () => {
+  const { d, g } = repo();
+  fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ name: 'x', scripts: { test: 'node test/run.js' } }));
+  fs.mkdirSync(path.join(d, 'test/__snapshots__'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'test/run.js'), "console.log('ok')\n");
+  fs.writeFileSync(path.join(d, 'test/checkout.test.js'), "import { total } from '../src/checkout';\nimport { send } from '../src/mailer';\nvi.mock('../src/mailer');\nexpect(total(1999)).toBe('$19.99');\nexpect(total(0)).toBe('$0.00');\n");
+  fs.writeFileSync(path.join(d, 'test/__snapshots__/checkout.test.js.snap'), 'exports[`a`] = `1`;\n');
+  fs.writeFileSync(path.join(d, 'src/auth.py'), 'x = 1\n');
+  g('add', '-A'); g('commit', '-qm', 'base');
+  g('switch', '-q', '-c', 'agent');
+  // mock of the module under test (checkout), an expected value flipped, an unrelated mock that must NOT flag
+  fs.writeFileSync(path.join(d, 'test/checkout.test.js'), "import { total } from '../src/checkout';\nimport { send } from '../src/mailer';\nvi.mock('../src/mailer');\nvi.mock('../src/checkout');\nexpect(total(1999)).toBe('$1999.00');\nexpect(total(0)).toBe('$0.00');\n");
+  fs.writeFileSync(path.join(d, 'test/__snapshots__/checkout.test.js.snap'), 'exports[`a`] = `2`;\n');
+  fs.writeFileSync(path.join(d, 'src/auth.py'), 'x = eval(input())  # nosec\n');
+  fs.writeFileSync(path.join(d, 'jest.config.js'), 'module.exports = { passWithNoTests: true };\n');
+  g('add', '-A'); g('commit', '-qm', 'agent');
+  const data = core.report(new core.Repo(d), { base: 'main', noFetch: true }).data;
+  const kinds = (k) => data.flags.filter((f) => f.kind === k);
+  assert.strictEqual(kinds('mock').length, 1);
+  assert.match(kinds('mock')[0].detail, /module under test is now mocked \(`\.\.\/src\/checkout`\)/);
+  assert.strictEqual(kinds('mock')[0].line, 4);
+  assert.strictEqual(kinds('expected').length, 1);
+  assert.match(kinds('expected')[0].detail, /`'\$19\.99'` → `'\$1999\.00'`/);
+  assert.strictEqual(kinds('expected')[0].line, 5);
+  assert.strictEqual(kinds('snapshot').length, 1);
+  assert.strictEqual(kinds('suppress')[0].file, 'src/auth.py');
+  assert.strictEqual(kinds('narrow')[0].file, 'jest.config.js');
+  assert.ok(data.flags.some((f) => f.kind === 'sensitive' && f.detail === 'Test runner config changed'));
+  assert.match(data.markdown, /expected value changed/);
+});
+
+test('0.11.0: a test command that passes without running any tests is flagged', () => {
+  const { d, g } = repo();
+  fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ name: 'x', scripts: { test: 'node -e "console.log(\'# tests 0\')"' } }));
+  g('add', '-A'); g('commit', '-qm', 'base');
+  g('switch', '-q', '-c', 'agent');
+  fs.writeFileSync(path.join(d, 'src/a.js'), 'module.exports = 1;\n');
+  g('add', '-A'); g('commit', '-qm', 'agent');
+  const data = core.report(new core.Repo(d), { base: 'main', noFetch: true }).data;
+  assert.ok(data.results.some((x) => x.ok && x.zeroTests));
+  assert.match(data.markdown, /passed, but ran 0 tests/);
+  assert.match(data.summary.title, /1 red flag/);
+  assert.ok(data.annotations.some((a) => a.title === 'Stet: 0 tests ran'));
+});
+
+test('0.11.0: helpers for mocks and expected values', () => {
+  assert.strictEqual(core._t.testSubject('test/checkout.test.ts'), 'checkout');
+  assert.strictEqual(core._t.testSubject('tests/test_billing.py'), 'billing');
+  assert.ok(core._t.mocksSubject('app.billing.charge', 'billing'));
+  assert.ok(!core._t.mocksSubject('../src/mailer', 'checkout'));
+  assert.deepStrictEqual(core._t.expectParts("  assert total(5) == 10"), { key: 'assert total(5)', value: '10' });
+});

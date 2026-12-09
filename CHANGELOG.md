@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0 — 2026-12-10
+More of the quiet ways a check gets weaker on the way to green. All of these are reported as red flags, on the exact line; none of them fails the build on its own.
+- **The module under test is mocked.** A new `jest.mock()`, `vi.mock()`, `patch()` or `mocker.patch()` that targets the module the test file is testing (`checkout.test.ts` mocking `checkout`). Mocking a dependency is normal and isn't flagged.
+- **Expected values changed.** The same assertion with a different expected value (`toBe('$19.99')` → `toBe('$1999.00')`, `assert total == 10` → `== 12`), and updated snapshot files. Often intended; also how a test starts agreeing with a bug, so a human should see each one.
+- **0 tests ran.** A test command that exits 0 without running a single test (Jest, Vitest, node --test, Mocha, pytest, RSpec, unittest) now shows as a warning instead of a green tick.
+- **Security checks suppressed.** `# nosec`, `nosemgrep`, `NOSONAR`, `gitleaks:allow`, `# noqa: S…`, CodeQL/LGTM, Checkov, tfsec and Trivy ignores.
+- **Test run narrowed or allowed to fail.** `passWithNoTests`, `testPathIgnorePatterns`, `collect_ignore`, `--deselect`, pytest `addopts` filters, `continue-on-error: true` and `npm test || true`. Changes to jest/vitest/playwright/pytest/tox/conftest config are listed as sensitive files.
+- Documentation files (`.md`, `.rst`, `.txt`) are no longer scanned for red flags.
+
 ## 0.10.0 — 2026-11-29
 Stet shows up where reviewers already look.
 - **Red flags on the exact line.** Each red flag now has its line number, and `stet report --annotate` prints them as GitHub annotations, so "assertion removed", "test skipped" or "type check switched off" appear on that line in the PR's *Files changed* tab. Breaks and out-of-scope files show as errors, sensitive files as notices.
