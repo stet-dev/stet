@@ -2,7 +2,7 @@
 
 ## 0.11.0 — 2026-12-10
 More of the quiet ways a check gets weaker on the way to green. All of these are reported as red flags, on the exact line; none of them fails the build on its own.
-- **The module under test is mocked.** A new `jest.mock()`, `vi.mock()`, `patch()` or `mocker.patch()` that targets the module the test file is testing (`checkout.test.ts` mocking `checkout`). Mocking a dependency is normal and isn't flagged.
+- **The module under test is mocked.** A new `jest.mock()`, `vi.mock()`, `patch()` or `mocker.patch()` that targets the module the test file is testing (`checkout.test.ts` mocking `checkout`). Mocking a dependency is normal and isn't flagged. Rule suggested by [CatNight](https://dev.to/acatnigh), thank you.
 - **Expected values changed.** The same assertion with a different expected value (`toBe('$19.99')` → `toBe('$1999.00')`, `assert total == 10` → `== 12`), and updated snapshot files. Often intended; also how a test starts agreeing with a bug, so a human should see each one.
 - **0 tests ran.** A test command that exits 0 without running a single test (Jest, Vitest, node --test, Mocha, pytest, RSpec, unittest) now shows as a warning instead of a green tick.
 - **Security checks suppressed.** `# nosec`, `nosemgrep`, `NOSONAR`, `gitleaks:allow`, `# noqa: S…`, CodeQL/LGTM, Checkov, tfsec and Trivy ignores.
