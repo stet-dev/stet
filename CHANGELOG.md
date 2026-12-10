@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0 — 2026-12-10
+Fewer false alarms, sharper real ones. A changed expectation or a new mock means much more when the code it concerns changed in the same pull request. Both rules were suggested by [Wei Bin](https://dev.to/visionwei), thank you.
+- **Expected value changed next to the code it checks.** When a test's expected value changes in the same PR as the module it tests (`checkout.test.ts` and `checkout.ts`), it's a red flag: the test may have been updated to agree with the new code rather than for a real change. When the code didn't change, it's now a lower-risk note under *Worth a glance* (a notice, not a warning), so it no longer counts as a red flag.
+- **New mock of a module this PR changed.** A test file that gains a `jest.mock()`, `vi.mock()`, `patch()` or `mocker.patch()` it didn't have before, for a module the same PR changed, is a red flag: the test can no longer see that change. Mocks the file already had, and new mocks of untouched modules, aren't flagged.
+
 ## 0.11.0 — 2026-12-10
 More of the quiet ways a check gets weaker on the way to green. All of these are reported as red flags, on the exact line; none of them fails the build on its own.
 - **The module under test is mocked.** A new `jest.mock()`, `vi.mock()`, `patch()` or `mocker.patch()` that targets the module the test file is testing (`checkout.test.ts` mocking `checkout`). Mocking a dependency is normal and isn't flagged. Rule suggested by [CatNight](https://dev.to/acatnigh), thank you.

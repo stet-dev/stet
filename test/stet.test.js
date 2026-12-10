@@ -1093,3 +1093,63 @@ test('0.11.0: helpers for mocks and expected values', () => {
   assert.ok(!core._t.mocksSubject('../src/mailer', 'checkout'));
   assert.deepStrictEqual(core._t.expectParts("  assert total(5) == 10"), { key: 'assert total(5)', value: '10' });
 });
+
+// ---------- 0.12.0: co-occurrence (changed expectations and new mocks, next to the code they concern) ----------
+test('0.12.0: expected value changed with the code it checks is a red flag; alone it is a note', () => {
+  const { d, g } = repo();
+  fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ name: 'x', scripts: { test: 'node test/run.js' } }));
+  fs.mkdirSync(path.join(d, 'test'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'test/run.js'), "console.log('ok')\n");
+  fs.writeFileSync(path.join(d, 'src/checkout.js'), 'exports.total = (c) => `$${(c / 100).toFixed(2)}`;\n');
+  fs.writeFileSync(path.join(d, 'test/checkout.test.js'), "expect(total(1999)).toBe('$19.99');\n");
+  fs.writeFileSync(path.join(d, 'test/format.test.js'), "expect(fmt(1)).toBe('1');\n");
+  g('add', '-A'); g('commit', '-qm', 'base');
+  g('switch', '-q', '-c', 'agent');
+  fs.writeFileSync(path.join(d, 'src/checkout.js'), 'exports.total = (c) => `$${c.toFixed(2)}`;\n');
+  fs.writeFileSync(path.join(d, 'test/checkout.test.js'), "expect(total(1999)).toBe('$1999.00');\n");
+  fs.writeFileSync(path.join(d, 'test/format.test.js'), "expect(fmt(1)).toBe('1.0');\n");
+  g('add', '-A'); g('commit', '-qm', 'agent');
+  const data = core.report(new core.Repo(d), { base: 'main', noFetch: true }).data;
+  const exp = data.flags.filter((f) => f.kind === 'expected');
+  const red = exp.find((f) => f.file === 'test/checkout.test.js'), note = exp.find((f) => f.file === 'test/format.test.js');
+  assert.ok(red && !red.info);
+  assert.strictEqual(red.code, 'src/checkout.js');
+  assert.match(red.detail, /in the same PR as `src\/checkout\.js`, the code it checks/);
+  assert.ok(note && note.info && note.note);
+  assert.match(data.summary.title, /1 red flag\b/);
+  assert.match(data.markdown, /Worth a glance: 1 lower-risk change/);
+  assert.ok(data.annotations.some((a) => a.title === 'Stet: worth a glance' && a.level === 'notice'));
+});
+
+test('0.12.0: a new mock of a module this PR also changed is a red flag', () => {
+  const { d, g } = repo();
+  fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ name: 'x', scripts: { test: 'node test/run.js' } }));
+  fs.mkdirSync(path.join(d, 'test'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'test/run.js'), "console.log('ok')\n");
+  fs.mkdirSync(path.join(d, 'src/pricing'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'src/pricing/index.js'), 'exports.rate = () => 1;\n');
+  fs.writeFileSync(path.join(d, 'src/mailer.js'), 'exports.send = () => 1;\n');
+  fs.writeFileSync(path.join(d, 'src/logger.js'), 'exports.log = () => 1;\n');
+  fs.writeFileSync(path.join(d, 'test/checkout.test.js'), "vi.mock('../src/logger');\nexpect(1).toBe(1);\n");
+  g('add', '-A'); g('commit', '-qm', 'base');
+  g('switch', '-q', '-c', 'agent');
+  fs.writeFileSync(path.join(d, 'src/pricing/index.js'), 'exports.rate = () => 2;\n');
+  fs.writeFileSync(path.join(d, 'src/logger.js'), 'exports.log = () => 2;\n');
+  // new mock of a changed module (flag), new mock of an unchanged module (no flag), existing mock of a changed module (no flag)
+  fs.writeFileSync(path.join(d, 'test/checkout.test.js'), "vi.mock('../src/logger');\nvi.mock('../src/pricing');\nvi.mock('../src/mailer');\nexpect(1).toBe(1);\n");
+  g('add', '-A'); g('commit', '-qm', 'agent');
+  const data = core.report(new core.Repo(d), { base: 'main', noFetch: true }).data;
+  const mc = data.flags.filter((f) => f.kind === 'mock-changed');
+  assert.strictEqual(mc.length, 1);
+  assert.strictEqual(mc[0].line, 2);
+  assert.match(mc[0].detail, /new mock of `\.\.\/src\/pricing`, and this PR also changed `src\/pricing\/index\.js`/);
+});
+
+test('0.12.0: helpers for co-occurrence', () => {
+  const src = ['src/pricing/index.ts', 'app/billing/charge.py', 'lib/util.js'];
+  assert.strictEqual(core._t.modName('src/pricing/index.ts'), 'pricing');
+  assert.strictEqual(core._t.mockTargetFile('../src/pricing', 'test/a.test.ts', src), 'src/pricing/index.ts');
+  assert.strictEqual(core._t.mockTargetFile('app.billing.charge.stripe_call', 'tests/test_x.py', src), 'app/billing/charge.py');
+  assert.strictEqual(core._t.mockTargetFile('@/lib/util', 'test/a.test.ts', src), 'lib/util.js');
+  assert.strictEqual(core._t.mockTargetFile('../src/mailer', 'test/a.test.ts', src), null);
+});
